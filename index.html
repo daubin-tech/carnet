@@ -129,6 +129,10 @@ textarea { resize: vertical; }
 }
 .chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .chip .n { opacity: .7; margin-left: 4px; font-weight: 500; }
+.cardtabs { padding: 4px 0 2px; }
+.cardtabs .chip.add { border-style: dashed; color: var(--accent); background: none; }
+.cardtab-acts { display: flex; gap: 16px; margin: 0 0 6px; }
+.danger-txt { color: var(--danger); }
 .list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .item {
   display: flex; align-items: center; gap: 12px; cursor: pointer;
@@ -693,6 +697,11 @@ details.social .field:last-child { margin-bottom: 0; }
   <section class="view" id="view-me">
     <div class="card">
       <h2 data-i18n="myCard"></h2>
+      <div class="chips cardtabs" id="cardTabs" role="tablist" data-i18n-aria="cardsAria"></div>
+      <div class="cardtab-acts">
+        <button type="button" class="link-btn" id="cardRename" data-i18n="cardRename"></button>
+        <button type="button" class="link-btn danger-txt hidden" id="cardDelete" data-i18n="cardDelete"></button>
+      </div>
       <p class="hint" data-i18n="myCardHint"></p>
       <div class="cv-wrap">
         <div class="cv th-ocean" id="cv" role="button" tabindex="0" data-i18n-aria="flipCard">
@@ -1490,6 +1499,7 @@ details.social .field:last-child { margin-bottom: 0; }
       dictate: 'Dicter une note',
       socialTitle: 'Réseaux sociaux', socialPh: '@pseudo ou lien',
       srcCamera: 'Prendre une photo', srcGallery: 'Choisir dans la galerie', srcPhoto: 'Photo', srcLogo: 'Logo', shootTake: 'Prendre la photo', shootFlip: 'Changer de caméra', shootDenied: 'Accès à la caméra refusé : choisissez une image dans la galerie.',
+      cardsAria: 'Mes cartes', cardMain: 'Principale', cardNew: '+ Nouvelle carte', cardRename: 'Renommer', cardDelete: 'Supprimer cette carte', cardNamePrompt: 'Nom de la carte (ex. : Personnelle, Business)', cardPersonal: 'Personnelle', cardBusiness: 'Business', cardDelConfirm: 'Supprimer la carte « {n} » ? Vos contacts ne sont pas touchés.', cardSwitched: 'Carte « {n} » : c\'est elle que vous partagez maintenant.',
       select: 'Sélectionner', cancel: 'Annuler', selAll: 'Tout', selNone: 'Aucun',
       selCount1: '{n} sélectionné', selCountN: '{n} sélectionnés', selEmpty: 'Sélectionnez au moins un contact',
       csvMet: 'Rencontré le', csvEvent: 'Événement', csvTags: 'Étiquettes',
@@ -1635,6 +1645,7 @@ details.social .field:last-child { margin-bottom: 0; }
       dictate: 'Dictate a note',
       socialTitle: 'Social media', socialPh: '@handle or link',
       srcCamera: 'Take a photo', srcGallery: 'Choose from gallery', srcPhoto: 'Photo', srcLogo: 'Logo', shootTake: 'Take photo', shootFlip: 'Switch camera', shootDenied: 'Camera access denied: pick an image from your gallery instead.',
+      cardsAria: 'My cards', cardMain: 'Main', cardNew: '+ New card', cardRename: 'Rename', cardDelete: 'Delete this card', cardNamePrompt: 'Card name (e.g. Personal, Business)', cardPersonal: 'Personal', cardBusiness: 'Business', cardDelConfirm: 'Delete the “{n}” card? Your contacts are not affected.', cardSwitched: '“{n}” card: this is the one you share now.',
       select: 'Select', cancel: 'Cancel', selAll: 'All', selNone: 'None',
       selCount1: '{n} selected', selCountN: '{n} selected', selEmpty: 'Select at least one contact',
       csvMet: 'Met on', csvEvent: 'Event', csvTags: 'Tags',
@@ -1854,7 +1865,7 @@ details.social .field:last-child { margin-bottom: 0; }
     });
   }
   var DEFAULTS = {
-    me: { fn: '', org: '', title: '', tel: '', email: '', url: '', urls: [], adr: '', note: '', photo: '', logo: '', logoInQr: true, updated: 0 },
+    me: { id: '', label: '', theme: '', created: 0, fn: '', org: '', title: '', tel: '', email: '', url: '', urls: [], adr: '', note: '', photo: '', logo: '', logoInQr: true, updated: 0 },
     contacts: [],
     projects: [],
     deleted: {},
@@ -1938,16 +1949,18 @@ details.social .field:last-child { margin-bottom: 0; }
   function load() {
     try {
       var raw = JSON.parse(localStorage.getItem(KEY));
+      var me = raw && typeof raw === 'object' ? normMe(raw.me) : null;
       if (!raw || typeof raw !== 'object') throw new Error('vide');
       return {
-        me: normMe(raw.me),
+        me: me,
+        cards: normCards(raw.cards, me.id),
         contacts: Array.isArray(raw.contacts) ? raw.contacts.map(normContact) : [],
         projects: Array.isArray(raw.projects) ? raw.projects.map(normProject) : [],
         deleted: normDeleted(raw.deleted),
         settings: normSettings(raw.settings)
       };
     } catch (e) {
-      return { me: normMe(null), contacts: [], projects: [], deleted: {}, settings: normSettings(null) };
+      return { me: normMe(null), cards: [], contacts: [], projects: [], deleted: {}, settings: normSettings(null) };
     }
   }
   function normSettings(s) {
@@ -1970,6 +1983,11 @@ details.social .field:last-child { margin-bottom: 0; }
     me.urls = normUrls(me.urls, me.url);
     me.logoInQr = me.logoInQr !== false;
     me.updated = +me.updated || 0;
+    // Plusieurs cartes : l'ancienne carte unique devient « card-main » (même id sur tous les appareils)
+    me.id = typeof me.id === 'string' && /^[\w-]{1,40}$/.test(me.id) ? me.id : 'card-main';
+    me.label = String(me.label || '').trim().slice(0, 40);
+    me.theme = THEMES.indexOf(me.theme) >= 0 ? me.theme : '';
+    me.created = +me.created || 0;
     return me;
   }
   // N'accepte qu'une image en data:base64 : seule forme injectée dans le SVG ou un <img>
@@ -2505,6 +2523,116 @@ details.social .field:last-child { margin-bottom: 0; }
     CARD_FIELDS.forEach(function (k) { if (f.elements[k]) f.elements[k].value = S.me[k] || ''; });
     SOCIALS.forEach(function (n) { f.elements['s_' + n[0]].value = S.me.social[n[0]] || ''; });
     setUrlRows('meUrls', S.me.urls);
+    renderCardTabs();
+  }
+
+  /* ---------- Plusieurs cartes (personnelle, business…) ----------
+     `S.me` = carte active (celle que l'on partage, QR et lien compris) ;
+     `S.cards` = les autres cartes. Changer de carte échange les deux. */
+  var MAX_CARDS = 10;
+  function normCards(list, activeId) {
+    var seen = {}, out = [];
+    seen[activeId] = 1;
+    (Array.isArray(list) ? list : []).forEach(function (c) {
+      if (!c || typeof c !== 'object' || out.length >= MAX_CARDS - 1) return;
+      var m = normMe(c);
+      if (seen[m.id]) return;
+      seen[m.id] = 1;
+      out.push(m);
+    });
+    return out;
+  }
+  function allCards() {
+    return [S.me].concat(S.cards).sort(function (a, b) { return a.created - b.created || (a.id < b.id ? -1 : 1); });
+  }
+  function cardName(c) { return c.label || t('cardMain'); }
+  function renderCardTabs() {
+    var box = $('cardTabs');
+    box.textContent = '';
+    allCards().forEach(function (c) {
+      var b = el('button', 'chip' + (c === S.me ? ' on' : ''), cardName(c));
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', c === S.me ? 'true' : 'false');
+      b.setAttribute('data-card', c.id);
+      box.appendChild(b);
+    });
+    if (S.cards.length < MAX_CARDS - 1) {
+      var add = el('button', 'chip add', t('cardNew'));
+      add.type = 'button';
+      add.setAttribute('data-card-new', '1');
+      box.appendChild(add);
+    }
+    $('cardDelete').classList.toggle('hidden', !S.cards.length);
+  }
+  function switchCard(id) {
+    if (id === S.me.id) return;
+    var i = -1;
+    S.cards.forEach(function (c, k) { if (c.id === id) i = k; });
+    if (i < 0) return;
+    S.me.theme = S.settings.theme;          // chaque carte garde sa couleur
+    S.cards.push(S.me);
+    S.me = S.cards.splice(i, 1)[0];
+    if (S.me.theme) S.settings.theme = S.me.theme;
+    save();
+    fillMeForm();
+    renderAll();
+    toast(t('cardSwitched', { n: cardName(S.me) }));
+  }
+  function newCard() {
+    var names = allCards().map(function (c) { return cardName(c).toLowerCase(); });
+    var guess = names.indexOf(t('cardPersonal').toLowerCase()) < 0 ? t('cardPersonal') : t('cardBusiness');
+    var name = prompt(t('cardNamePrompt'), guess);
+    if (name == null) return;
+    name = name.trim().slice(0, 40) || guess;
+    var now = Date.now();
+    // On reprend le nom et la photo : le reste dépend de la carte (entreprise, courriel…)
+    var c = normMe({ id: 'card-' + uid(), label: name, created: now, updated: now,
+      fn: S.me.fn, photo: S.me.photo, theme: THEMES[(allCards().length) % THEMES.length] });
+    S.cards.push(c);
+    switchCard(c.id);
+  }
+  function renameCard() {
+    var name = prompt(t('cardNamePrompt'), cardName(S.me));
+    if (name == null) return;
+    S.me.label = name.trim().slice(0, 40);
+    S.me.updated = Date.now();
+    save();
+    renderCardTabs();
+  }
+  function deleteCard() {
+    if (!S.cards.length || !confirm(t('cardDelConfirm', { n: cardName(S.me) }))) return;
+    S.deleted[S.me.id] = Date.now();
+    S.me = allCards().filter(function (c) { return c !== S.me; })[0];
+    S.cards = S.cards.filter(function (c) { return c !== S.me; });
+    if (S.me.theme) S.settings.theme = S.me.theme;
+    save();
+    fillMeForm();
+    renderAll();
+  }
+  // Synchronisation : chaque carte par id, la plus récente gagne ; suppressions appliquées
+  function mergeCards(data, n) {
+    var inc = [data.me].concat(Array.isArray(data.cards) ? data.cards : [])
+      .filter(function (o) { return o && typeof o === 'object'; }).map(normMe);
+    inc.forEach(function (r) {
+      if (S.deleted[r.id] && S.deleted[r.id] >= r.updated) return;
+      if (r.id === S.me.id) {
+        if (r.updated > S.me.updated) { S.me = r; if (r.theme) S.settings.theme = r.theme; n.u++; }
+        return;
+      }
+      for (var i = 0; i < S.cards.length; i++) {
+        if (S.cards[i].id === r.id) { if (r.updated > S.cards[i].updated) { S.cards[i] = r; n.u++; } return; }
+      }
+      if (S.cards.length < MAX_CARDS - 1) { S.cards.push(r); n.a++; }
+    });
+    var before = S.cards.length;
+    S.cards = S.cards.filter(function (c) { return !(S.deleted[c.id] && S.deleted[c.id] >= c.updated); });
+    n.d += before - S.cards.length;
+    if (S.deleted[S.me.id] && S.deleted[S.me.id] >= S.me.updated && S.cards.length) {
+      S.me = S.cards.shift();
+      if (S.me.theme) S.settings.theme = S.me.theme;
+      n.d++;
+    }
   }
 
   function renderAll() {
@@ -3691,7 +3819,7 @@ details.social .field:last-child { margin-bottom: 0; }
   /* ---------- Synchronisation par fichier : fusion, la modification la plus récente l'emporte ---------- */
   function sendSync() {
     var data = JSON.stringify({ app: 'carnet', kind: 'sync', v: 1, at: Date.now(),
-      me: S.me, contacts: S.contacts, projects: S.projects, deleted: S.deleted });
+      me: S.me, cards: S.cards, contacts: S.contacts, projects: S.projects, deleted: S.deleted });
     var name = t('syncFile') + '-' + todayKey();
     // Android ne partage pas les .json : repli en .txt (même contenu), puis téléchargement
     var tries = [[name + '.json', 'application/json'], [name + '.txt', 'text/plain']];
@@ -3777,7 +3905,7 @@ details.social .field:last-child { margin-bottom: 0; }
     });
 
     // Ma carte : la plus récente
-    if (data.me && (+data.me.updated || 0) > S.me.updated) { S.me = normMe(data.me); n.u++; }
+    mergeCards(data, n);
     return n;
   }
   function receiveSync(text) {
@@ -4251,6 +4379,13 @@ details.social .field:last-child { margin-bottom: 0; }
   $('meVcfBtn').addEventListener('click', function () {
     download(fileName(S.me.fn || t('fileCard'), 'vcf'), toVCardFile(S.me), 'text/vcard');
   });
+  $('cardTabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-card]'), add = e.target.closest('[data-card-new]');
+    if (b) switchCard(b.getAttribute('data-card'));
+    else if (add) newCard();
+  });
+  $('cardRename').addEventListener('click', renameCard);
+  $('cardDelete').addEventListener('click', deleteCard);
   $('meMedia').addEventListener('click', function (e) {
     var p = e.target.closest('[data-pick]'), c = e.target.closest('[data-clear]');
     if (p) {
@@ -4379,7 +4514,8 @@ details.social .field:last-child { margin-bottom: 0; }
       try { data = JSON.parse(text); } catch (e) { toast(t('backupBad')); return; }
       if (!data || !Array.isArray(data.contacts)) { toast(t('notBackup')); return; }
       if (!confirm(t('restoreConfirm', { a: S.contacts.length, b: data.contacts.length }))) return;
-      S = { me: normMe(data.me), contacts: data.contacts.map(normContact),
+      var rme = normMe(data.me);
+      S = { me: rme, cards: normCards(data.cards, rme.id), contacts: data.contacts.map(normContact),
         projects: Array.isArray(data.projects) ? data.projects.map(normProject) : [], deleted: normDeleted(data.deleted),
         settings: normSettings(data.settings) };
       save();
@@ -4709,6 +4845,8 @@ details.social .field:last-child { margin-bottom: 0; }
     var b = e.target.closest('[data-theme]');
     if (!b) return;
     S.settings.theme = b.getAttribute('data-theme');
+    S.me.theme = S.settings.theme;
+    S.me.updated = Date.now();
     save();
     renderCard();
   });
