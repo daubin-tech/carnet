@@ -342,6 +342,22 @@ textarea { resize: vertical; }
 .swatches button.on { box-shadow: 0 0 0 2px var(--accent); }
 
 /* ---------- Plein écran « Montrer mon QR » ---------- */
+.imgsrc { position: fixed; inset: 0; z-index: 80; display: none; align-items: flex-end; justify-content: center; background: var(--scrim); padding: 16px 16px calc(env(safe-area-inset-bottom) + 16px); }
+.imgsrc.on { display: flex; animation: rise .25s ease; }
+.imgsrc-box { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow); }
+.imgsrc-box h3 { margin: 2px 4px 6px; font-size: 15px; }
+.imgsrc-box .btn { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 13px; font-size: 15px; }
+.imgsrc-box svg { width: 20px; height: 20px; }
+@media (min-width: 700px) { .imgsrc { align-items: center; } }
+.shoot { position: fixed; inset: 0; z-index: 85; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: var(--bg); padding: 20px; }
+.shoot.on { display: flex; }
+.shoot-frame { width: min(86vw, 62vh, 460px); aspect-ratio: 1; border-radius: 22px; overflow: hidden; background: var(--surface2); }
+.shoot-frame.logo { aspect-ratio: 4 / 3; width: min(90vw, 560px); }
+.shoot-frame video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.shoot-frame.mirror video { transform: scaleX(-1); }
+.shoot-bar { display: flex; align-items: center; gap: 22px; }
+.shoot-btn { width: 68px; height: 68px; border-radius: 50%; border: 4px solid var(--accent); background: var(--surface); box-shadow: inset 0 0 0 4px var(--bg); }
+.shoot-btn:active { transform: scale(.94); }
 .present {
   position: fixed; inset: 0; z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center;
   gap: 18px; padding: 24px; background: linear-gradient(160deg, var(--cv1), var(--cv2)); color: var(--cv-ink); text-align: center;
@@ -711,7 +727,6 @@ details.social .field:last-child { margin-bottom: 0; }
         </div>
       </div>
       <label class="check" id="logoInQrRow"><input type="checkbox" id="logoInQr"> <span data-i18n="logoInQr"></span></label>
-      <input type="file" id="meImgInput" accept="image/*" class="hidden">
       <form id="meForm" autocomplete="on">
         <label class="field"><span data-i18n="f_fn"></span><input name="fn" autocomplete="name"></label>
         <div class="grid2">
@@ -849,7 +864,6 @@ details.social .field:last-child { margin-bottom: 0; }
       <button class="btn hidden" id="cPhotoClear" data-i18n="remove"></button>
     </div>
   </div>
-  <input type="file" id="cPhotoInput" accept="image/*" class="hidden">
   <div class="quick" id="quick"></div>
   <div class="soc-links hidden" id="socLinks"></div>
   <button class="btn block" id="composeBtn" data-i18n="composeBtn" style="margin-bottom:12px"></button>
@@ -975,6 +989,34 @@ details.social .field:last-child { margin-bottom: 0; }
   <button class="link-btn" id="selAll"></button>
   <button class="btn" id="selVcf">.vcf</button>
   <button class="btn primary" id="selCsv">.csv</button>
+</div>
+
+<!-- ===== Choix de la source d'une image : appareil photo ou galerie ===== -->
+<div class="imgsrc" id="imgSrc" role="dialog" aria-modal="true" aria-labelledby="imgSrcTitle">
+  <div class="imgsrc-box">
+    <h3 id="imgSrcTitle"></h3>
+    <button class="btn block" id="srcCamera" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
+      <span data-i18n="srcCamera"></span>
+    </button>
+    <button class="btn block" id="srcGallery" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>
+      <span data-i18n="srcGallery"></span>
+    </button>
+    <button class="btn block ghost" id="srcCancel" type="button" data-i18n="cancel"></button>
+  </div>
+  <input type="file" id="imgGallery" accept="image/*" class="hidden">
+  <input type="file" id="imgCamera" accept="image/*" capture="user" class="hidden">
+</div>
+
+<!-- ===== Prise de vue par la webcam (ordinateur) ===== -->
+<div class="shoot" id="shoot" role="dialog" aria-modal="true">
+  <div class="shoot-frame" id="shootFrame"><video id="shootVideo" playsinline muted autoplay></video></div>
+  <div class="shoot-bar">
+    <button class="btn" id="shootCancel" type="button" data-i18n="cancel"></button>
+    <button class="shoot-btn" id="shootTake" type="button" data-i18n-aria="shootTake"></button>
+    <button class="btn" id="shootFlip" type="button" data-i18n-aria="shootFlip">⟲</button>
+  </div>
 </div>
 
 <!-- ===== Plein écran : montrer mon QR ===== -->
@@ -1447,6 +1489,7 @@ details.social .field:last-child { margin-bottom: 0; }
       copied: 'Message copié', noTel: 'Ajoutez d\'abord un numéro de téléphone', noEmail: 'Ajoutez d\'abord un courriel',
       dictate: 'Dicter une note',
       socialTitle: 'Réseaux sociaux', socialPh: '@pseudo ou lien',
+      srcCamera: 'Prendre une photo', srcGallery: 'Choisir dans la galerie', srcPhoto: 'Photo', srcLogo: 'Logo', shootTake: 'Prendre la photo', shootFlip: 'Changer de caméra', shootDenied: 'Accès à la caméra refusé : choisissez une image dans la galerie.',
       select: 'Sélectionner', cancel: 'Annuler', selAll: 'Tout', selNone: 'Aucun',
       selCount1: '{n} sélectionné', selCountN: '{n} sélectionnés', selEmpty: 'Sélectionnez au moins un contact',
       csvMet: 'Rencontré le', csvEvent: 'Événement', csvTags: 'Étiquettes',
@@ -1591,6 +1634,7 @@ details.social .field:last-child { margin-bottom: 0; }
       copied: 'Message copied', noTel: 'Add a phone number first', noEmail: 'Add an email first',
       dictate: 'Dictate a note',
       socialTitle: 'Social media', socialPh: '@handle or link',
+      srcCamera: 'Take a photo', srcGallery: 'Choose from gallery', srcPhoto: 'Photo', srcLogo: 'Logo', shootTake: 'Take photo', shootFlip: 'Switch camera', shootDenied: 'Camera access denied: pick an image from your gallery instead.',
       select: 'Select', cancel: 'Cancel', selAll: 'All', selNone: 'None',
       selCount1: '{n} selected', selCountN: '{n} selected', selEmpty: 'Select at least one contact',
       csvMet: 'Met on', csvEvent: 'Event', csvTags: 'Tags',
@@ -4136,12 +4180,9 @@ details.social .field:last-child { margin-bottom: 0; }
     renderQuick();
     if (e.target.name === 'fn' && ui.draft && !ui.draft.photo) renderSheetPhoto();
   });
-  $('cPhotoPick').addEventListener('click', function () { $('cPhotoInput').click(); });
-  $('cPhotoInput').addEventListener('change', function () {
-    var f = this.files[0];
-    this.value = '';
-    if (!f || !ui.draft) return;
-    loadImage(f, function (img) {
+  $('cPhotoPick').addEventListener('click', function () {
+    // Photo d'un contact : caméra arrière, on photographie quelqu'un d'autre
+    chooseImage({ kind: 'photo', facing: 'environment' }, function (img) {
       if (!ui.draft) return;
       ui.draft.photo = photoData(img, 192);
       renderSheetPhoto();
@@ -4210,22 +4251,99 @@ details.social .field:last-child { margin-bottom: 0; }
   $('meVcfBtn').addEventListener('click', function () {
     download(fileName(S.me.fn || t('fileCard'), 'vcf'), toVCardFile(S.me), 'text/vcard');
   });
-  var mePick = null;
   $('meMedia').addEventListener('click', function (e) {
     var p = e.target.closest('[data-pick]'), c = e.target.closest('[data-clear]');
-    if (p) { mePick = p.getAttribute('data-pick'); $('meImgInput').click(); }
+    if (p) {
+      var kind = p.getAttribute('data-pick');
+      // Ma photo : caméra avant (égoportrait) ; logo : caméra arrière
+      chooseImage({ kind: kind, facing: kind === 'logo' ? 'environment' : 'user' }, function (img) {
+        S.me[kind] = kind === 'logo' ? logoData(img, 256) : photoData(img, 256);
+        S.me.updated = Date.now();
+        save();
+        renderQR();
+      });
+    }
     if (c) { S.me[c.getAttribute('data-clear')] = ''; S.me.updated = Date.now(); save(); renderQR(); }
   });
-  $('meImgInput').addEventListener('change', function () {
-    var f = this.files[0], kind = mePick;
-    this.value = '';
-    if (!f || !kind) return;
-    loadImage(f, function (img) {
-      S.me[kind] = kind === 'logo' ? logoData(img, 256) : photoData(img, 256);
-      S.me.updated = Date.now();
-      save();
-      renderQR();
-    });
+
+  /* ---------- Source d'une image : appareil photo ou galerie ----------
+     Téléphone : `capture` ouvre directement l'appareil photo natif.
+     Ordinateur : `capture` est ignoré, on passe par la webcam (getUserMedia). */
+  var imgPick = null, shoot = { stream: null, facing: 'user' };
+  function chooseImage(opts, cb) {
+    imgPick = { kind: opts.kind || 'photo', facing: opts.facing || 'user', cb: cb };
+    $('imgSrcTitle').textContent = t(imgPick.kind === 'logo' ? 'srcLogo' : 'srcPhoto');
+    $('imgSrc').classList.add('on');
+    $('srcCamera').focus();
+  }
+  function closeImgSrc() { $('imgSrc').classList.remove('on'); }
+  function gotImageFile(input) {
+    var f = input.files[0], p = imgPick;
+    input.value = '';
+    closeImgSrc();
+    if (f && p) loadImage(f, p.cb);
+  }
+  function isTouchPhone() {
+    return window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  }
+  $('srcGallery').addEventListener('click', function () { $('imgGallery').click(); });
+  $('srcCamera').addEventListener('click', function () {
+    if (!imgPick) return;
+    if (isTouchPhone() || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      $('imgCamera').setAttribute('capture', imgPick.facing);
+      $('imgCamera').click();
+    } else {
+      closeImgSrc();
+      openShoot(imgPick.facing);
+    }
+  });
+  $('srcCancel').addEventListener('click', closeImgSrc);
+  $('imgSrc').addEventListener('click', function (e) { if (e.target === this) closeImgSrc(); });
+  $('imgGallery').addEventListener('change', function () { gotImageFile(this); });
+  $('imgCamera').addEventListener('change', function () { gotImageFile(this); });
+
+  function stopShoot() {
+    if (shoot.stream) shoot.stream.getTracks().forEach(function (tr) { tr.stop(); });
+    shoot.stream = null;
+    $('shootVideo').srcObject = null;
+  }
+  function closeShoot() { stopShoot(); $('shoot').classList.remove('on'); }
+  function openShoot(facing) {
+    stopShoot();
+    shoot.facing = facing;
+    var frame = $('shootFrame');
+    frame.classList.toggle('logo', imgPick && imgPick.kind === 'logo');
+    frame.classList.toggle('mirror', facing === 'user');
+    $('shoot').classList.add('on');
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1280 } }, audio: false })
+      .then(function (stream) {
+        if (!$('shoot').classList.contains('on')) { stream.getTracks().forEach(function (tr) { tr.stop(); }); return; }
+        shoot.stream = stream;
+        $('shootVideo').srcObject = stream;
+        $('shootVideo').play();
+      })
+      .catch(function () {
+        closeShoot();
+        toast(t('shootDenied'));
+        if (imgPick) $('imgSrc').classList.add('on');
+      });
+  }
+  $('shootCancel').addEventListener('click', closeShoot);
+  $('shootFlip').addEventListener('click', function () { openShoot(shoot.facing === 'user' ? 'environment' : 'user'); });
+  $('shootTake').addEventListener('click', function () {
+    var v = $('shootVideo'), w = v.videoWidth, h = v.videoHeight, p = imgPick;
+    if (!w || !h || !p) return;
+    var c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    var g = c.getContext('2d');
+    // Ce que l'on voit à l'écran est en miroir pour la caméra avant : la photo aussi
+    if (shoot.facing === 'user') { g.translate(w, 0); g.scale(-1, 1); }
+    g.drawImage(v, 0, 0, w, h);
+    closeShoot();
+    var img = new Image();
+    img.onload = function () { p.cb(img); };
+    img.src = c.toDataURL('image/jpeg', 0.92);
   });
   $('logoInQr').addEventListener('change', function () {
     S.me.logoInQr = this.checked;
@@ -4284,6 +4402,8 @@ details.social .field:last-child { margin-bottom: 0; }
   // Caméra coupée quand l'application passe en arrière-plan
   document.addEventListener('visibilitychange', function () { if (document.hidden) stopCam(); });
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && $('shoot').classList.contains('on')) { closeShoot(); return; }
+    if (e.key === 'Escape' && $('imgSrc').classList.contains('on')) { closeImgSrc(); return; }
     if ($('tour').classList.contains('on')) {
       if (e.key === 'ArrowRight') tourGo(1);
       else if (e.key === 'ArrowLeft') tourGo(-1);
