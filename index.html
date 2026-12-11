@@ -1422,13 +1422,13 @@ details.social .field:last-child { margin-bottom: 0; }
       fileBackup: 'carnet-sauvegarde', fileCard: 'ma-carte',
       tab_today: 'Aujourd\'hui', hello: 'Bonjour', helloName: 'Bonjour {n}',
       tile_contacts: 'Contacts', tile_new: 'Nouveaux', tile_due: 'Relances', tile_touch: 'Échanges', per_all: 'au total', per_7: '7 jours', per_due: 'à faire', per_30: '30 jours',
-      sec_due: 'À relancer', sec_cold: 'Relations qui refroidissent', sec_recent: 'Rencontrés récemment', sec_event: 'Rencontrés à {e}',
+      sec_due: 'À relancer', sec_cold: 'Relations à réactiver', sec_recent: 'Rencontrés récemment', sec_event: 'Rencontrés à {e}',
       allGood: 'Aucune relance en attente. Tout est sous contrôle.', followBtn: 'Relancer',
       ob_title: 'Démarrez en 3 étapes',
       ob1: 'Créez votre carte', ob1s: 'Nom, photo, logo : votre QR code est prêt.',
       ob2: 'Ajoutez un premier contact', ob2s: 'Scannez son QR code ou touchez +.',
       ob3: 'Notez un échange', ob3s: 'Carnet vous dira ensuite qui relancer.',
-      temp_hot: 'Relation chaude', temp_warm: 'Relation tiède', temp_cold: 'Relation froide',
+      temp_hot: 'Relation active', temp_warm: 'Relation à entretenir', temp_cold: 'Relation à réactiver',
       daysAgo: 'dernier échange il y a {n} j', touchToday: 'échange aujourd\'hui',
       eventTitle: 'Mode événement', eventHint: 'Chaque nouveau contact est daté et étiqueté avec l\'événement.',
       eventPh: 'Nom de l\'événement (ex. Salon VivaTech)', geoLabel: 'Noter aussi le lieu de la rencontre',
@@ -1462,7 +1462,7 @@ details.social .field:last-child { margin-bottom: 0; }
       projDelConfirm: 'Supprimer le projet « {n} » et ses tâches ?', projDeleted: 'Projet supprimé',
       tasksCount: '{d}/{n} tâches', nextStep: 'Prochaine étape : {t}', readyClose: 'Toutes les tâches sont faites.',
       markDone: 'Clôturer le projet', daysLeft: 'J-{n}', dueToday: 'échéance aujourd\'hui', overdueBy: 'en retard de {n} j',
-      idleWarn: 'Aucune activité depuis {n} j', coldPerson: '{n} refroidit : dernier échange il y a {d} j',
+      idleWarn: 'Aucune activité depuis {n} j', coldPerson: '{n} : aucun échange depuis {d} j, relation à réactiver',
       taskDoneLog: '✓ {t} — {p}', taskDoneToast: 'Tâche terminée · notée chez {n}', taskDone: 'Tâche terminée',
       projWithBtn: '+ Nouveau projet avec ce contact', projWith: 'Projet avec {n}',
       noProjects: 'Aucun projet pour l\'instant',
@@ -1503,7 +1503,7 @@ details.social .field:last-child { margin-bottom: 0; }
       tour1t: 'Bienvenue dans Carnet', tour1p: 'Votre carte de visite numérique et votre CRM de poche. Six écrans pour tout comprendre.',
       tour2t: 'Créez votre carte', tour2p: 'Dans « Ma carte » : nom, photo, logo, réseaux sociaux. Choisissez un style, votre QR code se crée tout seul.',
       tour3t: 'Échangez en un scan', tour3p: 'Faites scanner votre QR : la personne reçoit vos coordonnées et peut installer Carnet. Scannez le sien, il s\'ajoute à vos contacts.',
-      tour4t: 'Ne ratez aucune relance', tour4p: 'L\'écran « Aujourd\'hui » montre qui relancer. La pastille indique si la relation est chaude, tiède ou froide ; un message de suivi part en un geste.',
+      tour4t: 'Ne ratez aucune relance', tour4p: 'L\'écran « Aujourd\'hui » montre qui relancer. La pastille indique l\'état de chaque relation : active, à entretenir ou à réactiver. Un message de suivi part en un geste.',
       tour5t: 'Pilotez vos projets', tour5p: 'Liez vos contacts à des projets, ajoutez des tâches en langage naturel (« appeler Jane vendredi ») : Carnet signale ce qui est à risque.',
       tour6t: 'Agenda et synchronisation', tour6p: 'Relances et tâches arrivent dans votre agenda. Installez Carnet sur ordinateur et synchronisez vos appareils, sans compte ni serveur.',
       aboutText: 'Carnet est conçu et développé par David Aubin, Exporties Inc. Vos données restent sur vos appareils : aucun compte, aucun serveur.'
@@ -1566,13 +1566,13 @@ details.social .field:last-child { margin-bottom: 0; }
       fileBackup: 'carnet-backup', fileCard: 'my-card',
       tab_today: 'Today', hello: 'Hello', helloName: 'Hello {n}',
       tile_contacts: 'Contacts', tile_new: 'New', tile_due: 'Follow-ups', tile_touch: 'Touches', per_all: 'in total', per_7: '7 days', per_due: 'due', per_30: '30 days',
-      sec_due: 'Follow up', sec_cold: 'Relationships cooling down', sec_recent: 'Recently met', sec_event: 'Met at {e}',
+      sec_due: 'Follow up', sec_cold: 'Relationships to re-engage', sec_recent: 'Recently met', sec_event: 'Met at {e}',
       allGood: 'No pending follow-ups. Everything is under control.', followBtn: 'Follow up',
       ob_title: 'Get started in 3 steps',
       ob1: 'Create your card', ob1s: 'Name, photo, logo: your QR code is ready.',
       ob2: 'Add a first contact', ob2s: 'Scan their QR code or tap +.',
       ob3: 'Log an interaction', ob3s: 'Carnet will then tell you who to follow up.',
-      temp_hot: 'Hot relationship', temp_warm: 'Warm relationship', temp_cold: 'Cold relationship',
+      temp_hot: 'Active relationship', temp_warm: 'Needs attention', temp_cold: 'Needs re-engagement',
       daysAgo: 'last touch {n} d ago', touchToday: 'touched today',
       eventTitle: 'Event mode', eventHint: 'Every new contact is dated and tagged with the event.',
       eventPh: 'Event name (e.g. Web Summit)', geoLabel: 'Also record where we met',
@@ -1606,7 +1606,7 @@ details.social .field:last-child { margin-bottom: 0; }
       projDelConfirm: 'Delete project "{n}" and its tasks?', projDeleted: 'Project deleted',
       tasksCount: '{d}/{n} tasks', nextStep: 'Next step: {t}', readyClose: 'All tasks are done.',
       markDone: 'Close the project', daysLeft: '{n} d left', dueToday: 'due today', overdueBy: '{n} d overdue',
-      idleWarn: 'No activity for {n} d', coldPerson: '{n} is cooling down: last touch {d} d ago',
+      idleWarn: 'No activity for {n} d', coldPerson: '{n}: no contact for {d} days, needs re-engagement',
       taskDoneLog: '✓ {t} — {p}', taskDoneToast: 'Task done · logged for {n}', taskDone: 'Task done',
       projWithBtn: '+ New project with this contact', projWith: 'Project with {n}',
       noProjects: 'No projects yet',
@@ -1647,7 +1647,7 @@ details.social .field:last-child { margin-bottom: 0; }
       tour1t: 'Welcome to Carnet', tour1p: 'Your digital business card and pocket CRM. Six screens to learn it all.',
       tour2t: 'Create your card', tour2p: 'In “My card”: name, photo, logo, social media. Pick a style and your QR code is created automatically.',
       tour3t: 'Swap in one scan', tour3p: 'Let people scan your QR: they get your details and can install Carnet. Scan theirs and it lands in your contacts.',
-      tour4t: 'Never miss a follow-up', tour4p: 'The “Today” screen shows who to follow up. The dot tells you if a relationship is hot, warm or cold; a follow-up message is one tap away.',
+      tour4t: 'Never miss a follow-up', tour4p: 'The “Today” screen shows who to follow up. The dot shows the status of each relationship: active, needs attention or needs re-engagement. A follow-up message is one tap away.',
       tour5t: 'Run your projects', tour5p: 'Link contacts to projects and add tasks in plain words (“call Jane friday”): Carnet flags what is at risk.',
       tour6t: 'Calendar and sync', tour6p: 'Follow-ups and tasks go to your calendar. Install Carnet on your computer and sync your devices, no account or server needed.',
       aboutText: 'Carnet is designed and developed by David Aubin, Exporties Inc. Your data stays on your devices: no account, no server.'
@@ -2220,7 +2220,7 @@ details.social .field:last-child { margin-bottom: 0; }
 
   /* ---------- Température de la relation ----------
      Calculée à la volée depuis le dernier échange (historique, rencontre ou création) :
-     chaude ≤ 14 jours, tiède ≤ 45 jours, froide au-delà. Jamais stockée. */
+     active ≤ 14 jours, à entretenir ≤ 45 jours, à réactiver au-delà. Jamais stockée. */
   var DAY = 864e5;
   function lastTouch(c) {
     var d = c.created || 0;
