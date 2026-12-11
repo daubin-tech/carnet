@@ -376,6 +376,10 @@ details.social .field:last-child { margin-bottom: 0; }
 /* ---------- Sélection et export ---------- */
 .listbar { display: flex; align-items: center; justify-content: space-between; margin: -4px 2px 8px; font-size: 13px; color: var(--muted); }
 .link-btn { border: 0; background: none; color: var(--accent); font-weight: 700; font-size: 13px; padding: 4px 0; }
+.urls-more { display: flex; flex-direction: column; gap: 6px; margin: -4px 0 6px; }
+.url-row { display: flex; gap: 6px; align-items: center; }
+.url-row input { flex: 1; min-width: 0; }
+[data-add-url] { margin: -2px 0 10px; }
 .item .tick {
   width: 24px; height: 24px; flex: none; border-radius: 50%; border: 2px solid var(--line);
   display: grid; place-items: center; font-size: 13px; font-weight: 800; color: transparent;
@@ -717,6 +721,8 @@ details.social .field:last-child { margin-bottom: 0; }
         <label class="field"><span data-i18n="f_tel"></span><input name="tel" type="tel" inputmode="tel" autocomplete="tel"></label>
         <label class="field"><span data-i18n="f_email"></span><input name="email" type="email" inputmode="email" autocomplete="email"></label>
         <label class="field"><span data-i18n="f_url"></span><input name="url" inputmode="url" autocomplete="url"></label>
+        <div class="urls-more" id="meUrls"></div>
+        <button type="button" class="link-btn" data-add-url="meUrls" data-i18n="addUrl"></button>
         <label class="field"><span data-i18n="f_adr"></span><input name="adr" autocomplete="street-address"></label>
         <label class="field"><span data-i18n="f_tagline"></span><input name="note" data-i18n-ph="taglinePh"></label>
         <details class="social" id="meSocialBox">
@@ -866,6 +872,8 @@ details.social .field:last-child { margin-bottom: 0; }
     <label class="field"><span data-i18n="f_tel"></span><input name="tel" type="tel" inputmode="tel"></label>
     <label class="field"><span data-i18n="f_email"></span><input name="email" type="email" inputmode="email"></label>
     <label class="field"><span data-i18n="f_url"></span><input name="url" inputmode="url"></label>
+    <div class="urls-more" id="cUrls"></div>
+    <button type="button" class="link-btn" data-add-url="cUrls" data-i18n="addUrl"></button>
     <label class="field"><span data-i18n="f_adr"></span><input name="adr"></label>
     <details class="social" id="cSocialBox">
       <summary data-i18n="socialTitle"></summary>
@@ -1377,7 +1385,7 @@ details.social .field:last-child { margin-bottom: 0; }
       noneF: 'Aucune', noneM: 'Aucun', logoInQr: 'Afficher le logo au centre du QR code',
       qrEmpty: 'Remplissez vos informations ci-dessous : votre QR code apparaîtra ici.', qrAria: 'QR code de ma carte',
       f_fn: 'Nom complet', f_org: 'Organisation', f_title: 'Fonction', f_tel: 'Téléphone', f_email: 'Courriel',
-      f_url: 'Site web', f_adr: 'Adresse', f_tagline: 'Phrase d\'accroche', taglinePh: 'Ce que je fais, en une ligne',
+      addUrl: '+ Ajouter un site web', removeUrl: 'Retirer ce site', f_url: 'Site web', f_adr: 'Adresse', f_tagline: 'Phrase d\'accroche', taglinePh: 'Ce que je fais, en une ligne',
       f_status: 'Statut', f_followUp: 'Relance le', f_tags: 'Étiquettes (séparées par des virgules)', tagsPh: 'salon, fournisseur…',
       f_note: 'Notes', fu_tomorrow: 'Demain', fu_week: '+1 sem.', fu_month: '+1 mois', fu_none: 'Aucune',
       installTitle: 'Installer l\'application', installBtn: 'Installer Carnet',
@@ -1521,7 +1529,7 @@ details.social .field:last-child { margin-bottom: 0; }
       noneF: 'None', noneM: 'None', logoInQr: 'Show the logo in the middle of the QR code',
       qrEmpty: 'Fill in your details below: your QR code will appear here.', qrAria: 'QR code of my card',
       f_fn: 'Full name', f_org: 'Company', f_title: 'Job title', f_tel: 'Phone', f_email: 'Email',
-      f_url: 'Website', f_adr: 'Address', f_tagline: 'Tagline', taglinePh: 'What I do, in one line',
+      addUrl: '+ Add a website', removeUrl: 'Remove this website', f_url: 'Website', f_adr: 'Address', f_tagline: 'Tagline', taglinePh: 'What I do, in one line',
       f_status: 'Status', f_followUp: 'Follow up on', f_tags: 'Tags (comma separated)', tagsPh: 'trade show, supplier…',
       f_note: 'Notes', fu_tomorrow: 'Tomorrow', fu_week: '+1 week', fu_month: '+1 month', fu_none: 'None',
       installTitle: 'Install the app', installBtn: 'Install Carnet',
@@ -1697,6 +1705,60 @@ details.social .field:last-child { margin-bottom: 0; }
   }
   var CARD_FIELDS = ['fn', 'org', 'title', 'tel', 'email', 'url', 'adr', 'note'];
 
+  /* ---------- Sites web : `url` = site principal, `urls` = sites supplémentaires ---------- */
+  var MAX_URLS = 9;
+  function normUrls(list, main) {
+    var seen = {}, out = [];
+    if (main) seen[String(main).trim().toLowerCase()] = 1;
+    (Array.isArray(list) ? list : []).forEach(function (u) {
+      u = String(u == null ? '' : u).trim().slice(0, 300);
+      if (!u || seen[u.toLowerCase()] || out.length >= MAX_URLS) return;
+      seen[u.toLowerCase()] = 1;
+      out.push(u);
+    });
+    return out;
+  }
+  function allUrls(c) { return [c.url].concat(c.urls || []).filter(Boolean); }
+  function addUrl(c, u) {
+    u = String(u || '').trim();
+    if (!u || allUrls(c).some(function (x) { return x.toLowerCase() === u.toLowerCase(); })) return;
+    if (!c.url) c.url = u;
+    else c.urls = normUrls((c.urls || []).concat([u]), c.url);
+  }
+  // Champs « site supplémentaire » d'un formulaire (Ma carte ou fiche contact)
+  function urlRow(value) {
+    var row = el('div', 'url-row');
+    var inp = el('input');
+    inp.name = 'url2';
+    inp.setAttribute('inputmode', 'url');
+    inp.setAttribute('autocomplete', 'off');
+    inp.placeholder = 'https://…';
+    inp.value = value || '';
+    var rm = el('button', 'icon-btn', '✕');
+    rm.type = 'button';
+    rm.setAttribute('data-rm-url', '1');
+    rm.setAttribute('aria-label', t('removeUrl'));
+    row.appendChild(inp);
+    row.appendChild(rm);
+    return row;
+  }
+  function setUrlRows(boxId, list) {
+    var box = $(boxId);
+    box.textContent = '';
+    (list || []).forEach(function (u) { box.appendChild(urlRow(u)); });
+    syncAddUrlBtn(boxId);
+  }
+  function readUrlRows(boxId) {
+    return [].map.call($(boxId).querySelectorAll('input'), function (i) { return i.value.trim(); }).filter(Boolean);
+  }
+  function syncAddUrlBtn(boxId) {
+    var b = document.querySelector('[data-add-url="' + boxId + '"]');
+    if (b) b.classList.toggle('hidden', $(boxId).children.length >= MAX_URLS);
+  }
+  function hostOf(u) {
+    try { return new URL(withScheme(u)).hostname.replace(/^www\./, ''); } catch (e) { return u; }
+  }
+
   /* ---------- Réseaux sociaux : [clé, nom, préfixe d'URL, domaine reconnu] ---------- */
   var SOCIALS = [
     ['linkedin', 'LinkedIn', 'https://www.linkedin.com/in/', /linkedin\.com/i],
@@ -1748,7 +1810,7 @@ details.social .field:last-child { margin-bottom: 0; }
     });
   }
   var DEFAULTS = {
-    me: { fn: '', org: '', title: '', tel: '', email: '', url: '', adr: '', note: '', photo: '', logo: '', logoInQr: true, updated: 0 },
+    me: { fn: '', org: '', title: '', tel: '', email: '', url: '', urls: [], adr: '', note: '', photo: '', logo: '', logoInQr: true, updated: 0 },
     contacts: [],
     projects: [],
     deleted: {},
@@ -1814,7 +1876,7 @@ details.social .field:last-child { margin-bottom: 0; }
   function normContact(c) {
     var now = Date.now();
     var n = {
-      id: uid(), fn: '', org: '', title: '', tel: '', email: '', url: '', adr: '', note: '',
+      id: uid(), fn: '', org: '', title: '', tel: '', email: '', url: '', urls: [], adr: '', note: '',
       photo: '', tags: [], status: 'contact', followUp: '', source: 'manuel', created: now, updated: now, log: []
     };
     assign(n, c || {});
@@ -1822,6 +1884,7 @@ details.social .field:last-child { margin-bottom: 0; }
     if (!Array.isArray(n.log)) n.log = [];
     n.photo = safeImage(n.photo);
     n.social = normSocial(n.social);
+    n.urls = normUrls(n.urls, n.url);
     // Contexte de la rencontre : {at, event, lat, lng}
     if (!n.met || typeof n.met !== 'object' || !n.met.at) n.met = null;
     CARD_FIELDS.forEach(function (f) { n[f] = n[f] == null ? '' : String(n[f]); });
@@ -1860,6 +1923,7 @@ details.social .field:last-child { margin-bottom: 0; }
     me.photo = safeImage(me.photo);
     me.logo = safeImage(me.logo);
     me.social = normSocial(me.social);
+    me.urls = normUrls(me.urls, me.url);
     me.logoInQr = me.logoInQr !== false;
     me.updated = +me.updated || 0;
     return me;
@@ -1966,7 +2030,7 @@ details.social .field:last-child { margin-bottom: 0; }
     if (c.tel) L.push('TEL;TYPE=CELL:' + c.tel);
     if (c.email) L.push('EMAIL:' + c.email);
     // Site sans protocole : https:// ajouté pour que le lien soit cliquable sur tous les téléphones
-    if (c.url) L.push('URL:' + (/^[a-z][a-z0-9+.-]*:/i.test(c.url) ? c.url : 'https://' + c.url));
+    allUrls(c).forEach(function (u) { L.push('URL:' + withScheme(u)); });
     if (c.adr) L.push('ADR;TYPE=WORK:;;' + vEsc(c.adr) + ';;;;');
     // Profils sociaux : X-SOCIALPROFILE est reconnu par les carnets d'adresses iOS et Android
     SOCIALS.forEach(function (n) {
@@ -2013,7 +2077,7 @@ details.social .field:last-child { margin-bottom: 0; }
             if (!SOCIALS.some(function (n) { return n[0] === sk; })) sk = '';
           }
           if (sk) { cur.social = cur.social || {}; if (!cur.social[sk]) cur.social[sk] = u; }
-          else if (!cur.url && name === 'URL') cur.url = u;
+          else if (name === 'URL') addUrl(cur, u);
           break;
         case 'ADR':
           if (!cur.adr) cur.adr = splitSemi(val).map(vUnesc).map(function (s) { return s.trim(); }).filter(Boolean).join(', ');
@@ -2055,7 +2119,7 @@ details.social .field:last-child { margin-bottom: 0; }
       else if (k === 'EMAIL' && !c.email) c.email = v;
       else if (k === 'ORG') c.org = v;
       else if (k === 'TITLE') c.title = v;
-      else if (k === 'URL') c.url = v;
+      else if (k === 'URL') addUrl(c, v);
       else if (k === 'ADR') c.adr = v.replace(/,+/g, ', ');
       else if (k === 'NOTE') c.note = v;
     });
@@ -2097,6 +2161,7 @@ details.social .field:last-child { margin-bottom: 0; }
   // Complète les champs vides d'un contact existant
   function mergeInto(target, src) {
     CARD_FIELDS.forEach(function (f) { if (!target[f] && src[f]) target[f] = src[f]; });
+    allUrls(src).forEach(function (u) { addUrl(target, u); });
     if (!target.photo && src.photo) target.photo = src.photo;
     SOCIALS.forEach(function (n) { if (!target.social[n[0]] && src.social && src.social[n[0]]) target.social[n[0]] = src.social[n[0]]; });
     (src.tags || []).forEach(function (t) { if (target.tags.indexOf(t) < 0) target.tags.push(t); });
@@ -2265,7 +2330,7 @@ details.social .field:last-child { margin-bottom: 0; }
       if (ui.filter === 'relance' && !isDue(c)) return false;
       if (ui.filter !== 'tous' && ui.filter !== 'relance' && c.status !== ui.filter) return false;
       if (!q) return true;
-      return norm([c.fn, c.org, c.title, c.email, c.tel, c.tags.join(' '), c.note,
+      return norm([c.fn, c.org, c.title, c.email, c.tel, allUrls(c).join(' '), c.tags.join(' '), c.note,
         SOCIALS.map(function (n) { return c.social[n[0]]; }).join(' ')].join(' ')).indexOf(q) >= 0;
     });
     items.sort(function (a, b) {
@@ -2353,7 +2418,7 @@ details.social .field:last-child { margin-bottom: 0; }
     var role = [me.title, me.org].filter(Boolean).join(' · ');
     if (role) f.appendChild(el('div', 'cv-role', role));
     var lines = el('div', 'cv-lines');
-    [me.tel, me.email, me.url].filter(Boolean).forEach(function (s) { lines.appendChild(el('div', '', s)); });
+    [me.tel, me.email, me.url ? me.url + (me.urls.length ? '  +' + me.urls.length : '') : ''].filter(Boolean).forEach(function (s) { lines.appendChild(el('div', '', s)); });
     var nets = SOCIALS.filter(function (n) { return me.social[n[0]]; }).map(function (n) { return n[1]; });
     if (nets.length) lines.appendChild(el('div', '', nets.join(' · ')));
     f.appendChild(lines);
@@ -2395,6 +2460,7 @@ details.social .field:last-child { margin-bottom: 0; }
     var f = $('meForm');
     CARD_FIELDS.forEach(function (k) { if (f.elements[k]) f.elements[k].value = S.me[k] || ''; });
     SOCIALS.forEach(function (n) { f.elements['s_' + n[0]].value = S.me.social[n[0]] || ''; });
+    setUrlRows('meUrls', S.me.urls);
   }
 
   function renderAll() {
@@ -2558,7 +2624,7 @@ details.social .field:last-child { margin-bottom: 0; }
   var composeTpl = 'meet';
   function myCardText() {
     var me = S.me;
-    return [me.fn, [me.title, me.org].filter(Boolean).join(' · '), me.tel, me.email, me.url].filter(Boolean).join('\n');
+    return [me.fn, [me.title, me.org].filter(Boolean).join(' · '), me.tel, me.email].concat(allUrls(me)).filter(Boolean).join('\n');
   }
   function buildMessage(key) {
     var f = $('cform').elements, c = ui.draft;
@@ -2707,7 +2773,8 @@ details.social .field:last-child { margin-bottom: 0; }
       box.appendChild(quickLink('sms:' + num, 'sms', t('quick_sms')));
     }
     if (email) box.appendChild(quickLink('mailto:' + email, 'mail', t('quick_mail')));
-    if (url) box.appendChild(quickLink(withScheme(url), 'web', t('quick_web'), true));
+    if (url) box.appendChild(quickLink(withScheme(url), 'web', readUrlRows('cUrls').length ? hostOf(url) : t('quick_web'), true));
+    readUrlRows('cUrls').forEach(function (u) { box.appendChild(quickLink(withScheme(u), 'web', hostOf(u), true)); });
     if (adr) box.appendChild(quickLink('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(adr), 'map', t('quick_map'), true));
     box.classList.toggle('hidden', !box.childNodes.length);
     $('calAdd').classList.toggle('hidden', !f.followUp.value);
@@ -2760,6 +2827,7 @@ details.social .field:last-child { margin-bottom: 0; }
     var f = $('cform').elements;
     CARD_FIELDS.forEach(function (k) { f[k].value = ui.draft[k] || ''; });
     SOCIALS.forEach(function (n) { f['s_' + n[0]].value = ui.draft.social[n[0]] || ''; });
+    setUrlRows('cUrls', ui.draft.urls);
     $('cSocialBox').open = hasSocial(ui.draft);
     f.status.value = ui.draft.status;
     f.followUp.value = ui.draft.followUp || '';
@@ -2805,6 +2873,8 @@ details.social .field:last-child { margin-bottom: 0; }
   function readSheet() {
     var f = $('cform').elements, c = ui.draft;
     CARD_FIELDS.forEach(function (k) { c[k] = f[k].value.trim(); });
+    c.urls = normUrls(readUrlRows('cUrls'), c.url);
+    if (!c.url && c.urls.length) c.url = c.urls.shift();
     SOCIALS.forEach(function (n) { c.social[n[0]] = f['s_' + n[0]].value.trim(); });
     c.status = f.status.value;
     c.followUp = f.followUp.value;
@@ -2954,7 +3024,7 @@ details.social .field:last-child { margin-bottom: 0; }
     var rows = [head.map(cell).join(sep)];
     list.forEach(function (c) {
       var hist = c.log.map(function (e) { return todayKey(new Date(e.d)) + ' ' + e.t; }).join(' | ');
-      rows.push([c.fn, c.org, c.title, c.tel, c.email, c.url, c.adr]
+      rows.push([c.fn, c.org, c.title, c.tel, c.email, allUrls(c).join(' | '), c.adr]
         .concat(SOCIALS.map(function (n) { return socialUrl(n[0], c.social[n[0]]); }))
         .concat([statusLabel(c.status), c.followUp, c.met ? todayKey(new Date(c.met.at)) : '',
           c.met ? c.met.event : '', c.tags.join(', '), c.note, hist]).map(cell).join(sep));
@@ -3470,6 +3540,7 @@ details.social .field:last-child { margin-bottom: 0; }
     CARD_FIELDS.forEach(function (k) { if (S.me[k]) o[k] = S.me[k]; });
     SOCIALS.forEach(function (n) { if (S.me.social[n[0]]) soc[n[0]] = S.me.social[n[0]]; });
     if (Object.keys(soc).length) o.s = soc;
+    if (S.me.urls.length) o.u = S.me.urls;
     if (S.settings.theme !== 'ocean') o.th = S.settings.theme;
     return base + '#c=' + b64urlEncode(JSON.stringify(o));
   }
@@ -3485,6 +3556,7 @@ details.social .field:last-child { margin-bottom: 0; }
         SOCIALS.forEach(function (n) { if (typeof o.s[n[0]] === 'string') c.social[n[0]] = o.s[n[0]].slice(0, 200).trim(); });
       }
       c.theme = THEMES.indexOf(o.th) >= 0 ? o.th : 'ocean';
+      c.urls = normUrls(Array.isArray(o.u) ? o.u.filter(function (x) { return typeof x === 'string'; }) : [], c.url);
       return CARD_FIELDS.some(function (k) { return c[k]; }) ? c : false;
     } catch (e) { return false; }
   }
@@ -3516,7 +3588,7 @@ details.social .field:last-child { margin-bottom: 0; }
     }
     if (c.tel) link('tel:' + c.tel.replace(/[^\d+]/g, ''), t('f_tel'), c.tel);
     if (c.email) link('mailto:' + c.email, t('f_email'), c.email);
-    if (c.url) link(safeHref(c.url), t('f_url'), c.url);
+    allUrls(c).forEach(function (u) { link(safeHref(u), t('f_url'), u); });
     if (c.adr) link('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.adr), t('f_adr'), c.adr);
     SOCIALS.forEach(function (n) { var v = c.social[n[0]]; if (v) link(safeHref(socialUrl(n[0], v)), n[1], v); });
     renderWelcomeInstall();
@@ -4123,7 +4195,8 @@ details.social .field:last-child { margin-bottom: 0; }
   $('meForm').addEventListener('input', function (e) {
     var k = e.target.name;
     if (!k) return;
-    if (k.indexOf('s_') === 0) S.me.social[k.slice(2)] = e.target.value.trim();
+    if (k === 'url2') S.me.urls = normUrls(readUrlRows('meUrls'), S.me.url);
+    else if (k.indexOf('s_') === 0) S.me.social[k.slice(2)] = e.target.value.trim();
     else S.me[k] = e.target.value.trim();
     S.me.updated = Date.now();
     save();
@@ -4369,6 +4442,32 @@ details.social .field:last-child { margin-bottom: 0; }
     touchProject(p);
   });
   $('exportProj').addEventListener('click', exportProjectsCsv);
+
+  // Sites web supplémentaires : ajout et retrait d'un champ (Ma carte et fiche contact)
+  document.addEventListener('click', function (e) {
+    var add = e.target.closest('[data-add-url]'), rm = e.target.closest('[data-rm-url]');
+    if (!add && !rm) return;
+    var boxId = add ? add.getAttribute('data-add-url') : rm.closest('.urls-more').id;
+    if (add) {
+      if ($(boxId).children.length >= MAX_URLS) return;
+      var row = urlRow('');
+      $(boxId).appendChild(row);
+      row.querySelector('input').focus();
+    } else {
+      rm.closest('.url-row').remove();
+    }
+    syncAddUrlBtn(boxId);
+    if (boxId === 'meUrls') {
+      if (rm) {
+        S.me.urls = normUrls(readUrlRows('meUrls'), S.me.url);
+        S.me.updated = Date.now();
+        save();
+        renderQR();
+      }
+    } else {
+      renderQuick();
+    }
+  });
 
   /* ---------- Partage, carte reçue, synchronisation : événements ---------- */
   $('qrLink').addEventListener('change', function () {

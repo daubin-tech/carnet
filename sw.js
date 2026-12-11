@@ -1,6 +1,6 @@
 // Service worker de Carnet : met l'application en cache pour l'usage hors ligne.
 // Changer CACHE à chaque mise à jour des fichiers pour forcer le renouvellement.
-var CACHE = 'carnet-v8';
+var CACHE = 'carnet-v9';
 var FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
