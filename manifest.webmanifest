@@ -1,0 +1,28 @@
+{
+  "name": "Carnet — CRM de poche",
+  "short_name": "Carnet",
+  "description": "Partagez votre carte en QR code, ajoutez vos contacts en un scan et relancez au bon moment. Une application Exporties Inc.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f1318",
+  "theme_color": "#0f1318",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Montrer mon QR", "short_name": "Mon QR", "url": "./?action=qr", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Scanner un contact", "short_name": "Scanner", "url": "./?action=scan", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Nouveau contact", "short_name": "Nouveau", "url": "./?action=new", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Nouveau projet", "short_name": "Projet", "url": "./?action=project", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  }
+}
